@@ -1,0 +1,14 @@
+# Instellingen voor CodeRabbit (AI-review op pull requests)
+# Uitleg: https://docs.coderabbit.ai/reference/configuration
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "nl-NL"
+tone_instructions: "Schrijf in eenvoudig Nederlands. De eigenaar is geen developer: zeg bij elke bevinding kort wat het risico is en hoe erg het is."
+reviews:
+  profile: "chill"
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/package-lock.json"
