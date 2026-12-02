@@ -7,6 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
@@ -813,6 +814,44 @@ test("terugboeken: een toestel dat op 0 komt gaat uit de lijst, de rest blijft",
     teller.terugboeken("extract", toestel(1), a.dag, a.maand);
     assert.deepEqual(teller.stand("extract", a.dag, a.maand).toestellen, { [toestel(2)]: 1 });
   });
+});
+
+test("TOESTEL_RESET: zet de dagtellers per toestel een keer op 0, de maandstand blijft; dezelfde waarde nog eens doet niets", async () => {
+  const kv = nepDOOpslag();
+  await metTijd(MIDDAG, async () => {
+    // zonder reset: tien keer, dan vol
+    const zonder = new FotoTeller({ storage: { kv } }, {});
+    for (let i = 0; i < 10; i++) assert.equal(zonder.reserveer("extract", toestel(1)).ok, true);
+    zonder.reserveer("enrich", toestel(1));
+    assert.deepEqual(zonder.reserveer("extract", toestel(1)).grens, "toestel");
+    // nieuwe deploy met een reset: het toestel kan weer, de maand telt door
+    const met = new FotoTeller({ storage: { kv } }, { TOESTEL_RESET: "2026-12-02T15:57Z" });
+    const r = met.reserveer("extract", toestel(1));
+    assert.equal(r.ok, true, "na de reset nog steeds vol");
+    const s = met.stand("extract", r.dag, r.maand);
+    assert.deepEqual(s.toestellen, { [toestel(1)]: 1 });
+    assert.equal(s.maandStand, 11, "de reset raakt de maandstand");
+    // dezelfde waarde nog eens (een volgende deploy): niet opnieuw leeg
+    const weer = new FotoTeller({ storage: { kv } }, { TOESTEL_RESET: "2026-12-02T15:57Z" });
+    for (let i = 0; i < 9; i++) assert.equal(weer.reserveer("extract", toestel(1)).ok, true);
+    assert.equal(weer.reserveer("extract", toestel(1)).grens, "toestel", "dezelfde waarde reset opnieuw");
+    // ook zonder de var weer (een deploy zonder TOESTEL_RESET): niets verandert
+    assert.equal(new FotoTeller({ storage: { kv } }, {}).reserveer("extract", toestel(1)).grens, "toestel");
+    // enrich heeft een eigen stand en wordt bij zijn eerste reservering gereset
+    const e = met.reserveer("enrich", toestel(1));
+    assert.deepEqual(met.stand("enrich", e.dag, e.maand).toestellen, { [toestel(1)]: 1 });
+    // een te lange of vreemde waarde doet niets
+    const kv2 = nepDOOpslag();
+    const t = new FotoTeller({ storage: { kv: kv2 } }, {});
+    for (let i = 0; i < 10; i++) t.reserveer("extract", toestel(2));
+    for (const v of ["x".repeat(65), 42, null]) {
+      assert.equal(new FotoTeller({ storage: { kv: kv2 } }, { TOESTEL_RESET: v }).reserveer("extract", toestel(2)).grens, "toestel", "reset met " + String(v).slice(0, 10));
+    }
+  });
+});
+
+test("wrangler.toml zet TOESTEL_RESET als tekst", () => {
+  assert.match(readFileSync(join(REPO, "worker/wrangler.toml"), "utf8"), /^TOESTEL_RESET = "[0-9T:Z-]{1,64}"$/m);
 });
 
 test("drempels: na een terugboeking rond 79 en 80 wordt 80 niet nog eens gemeld", async () => {
