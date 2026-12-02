@@ -42,3 +42,7 @@ namespace_id = "1002"
 [vars]
 # Allowlist, gescheiden door komma's. Alleen deze origins krijgen CORS-koppen.
 ALLOWED_ORIGIN = "https://overhoren.vandaan.net,https://dspbrg.github.io"
+# Zet de dagtellers per toestel een keer op 0 (src/teller.js). De maandstand
+# blijft. Opnieuw resetten: een nieuwe waarde en dan deployen. Laat staan:
+# dezelfde waarde nog eens deployen doet niets.
+TOESTEL_RESET = "2026-12-02T15:57Z"

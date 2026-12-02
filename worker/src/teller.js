@@ -107,14 +107,24 @@ function antwoord(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 }
 
+// TOESTEL_RESET (een var in wrangler.toml, een tijdstip als tekst): zet de
+// dagtellers per toestel een keer op 0, bij de eerste reservering nadat die
+// waarde nieuw is. De maandstand blijft staan. De teller onthoudt welke
+// waarde al gedaan is (resetGedaan), dus een volgende deploy met dezelfde
+// waarde doet niets. Opnieuw resetten: een nieuwe waarde.
+const RESET_MAX = 64;
+
 export class FotoTeller {
-  constructor(state) {
+  constructor(state, env) {
     this.kv = state.storage.kv;
+    const r = env && env.TOESTEL_RESET;
+    this.reset = typeof r === "string" && r && r.length <= RESET_MAX ? r : "";
   }
 
   stand(soort, dag, maand) {
     const s = this.kv.get("stand:" + soort) || {};
-    const toestellen = s.dag === dag && s.toestellen ? s.toestellen : {};
+    const gereset = this.reset && s.resetGedaan !== this.reset;
+    const toestellen = s.dag === dag && s.toestellen && !gereset ? s.toestellen : {};
     const zelfdeMaand = s.maand === maand;
     const maandStand = zelfdeMaand && Number.isFinite(s.maandStand) ? s.maandStand : 0;
     const gemeld = zelfdeMaand && Array.isArray(s.gemeld) ? s.gemeld : [];
@@ -122,7 +132,10 @@ export class FotoTeller {
       ? s.teMelden.filter((m) => m && MAAND_VORM.test(m.maand) && MELD_DREMPELS.includes(m.drempel))
       : [];
     const laatstePoging = Number.isFinite(s.laatstePoging) ? s.laatstePoging : 0;
-    return { dag, toestellen, maand, maandStand, gemeld, teMelden, laatstePoging };
+    const resetGedaan = this.reset || (typeof s.resetGedaan === "string" ? s.resetGedaan : "");
+    const stand = { dag, toestellen, maand, maandStand, gemeld, teMelden, laatstePoging };
+    if (resetGedaan) stand.resetGedaan = resetGedaan;
+    return stand;
   }
 
   // Tellers per ONBEPERKT-hash, apart van de stand: { maand, per: { hash: n } }.
