@@ -516,8 +516,7 @@
   // of Celebrate.welkomBeeld(id): { id, src, beeld, width, height }. Vaste
   // width en height (het doek uit katten.json), zodat er niets verspringt
   // als het plaatje binnenkomt of wisselt. data-kat en data-beeld zeggen
-  // welk beeld er staat; Celebrate.toon en Celebrate.welkomSpeler werken
-  // ze bij.
+  // welk beeld er staat; Celebrate.toon werkt ze bij.
   function katImg(b, cl) {
     return '<img class="' + esc(cl) + '" src="' + esc(b.src) + '"' +
       ' width="' + (Number(b.width) || 0) + '" height="' + (Number(b.height) || 0) + '"' +
@@ -542,11 +541,8 @@
 
   // Welkom: bij het openen, een keer per sessie, heel scherm. De naam van de
   // app, de kat van de eerstvolgende ronde in een lichte zeshoek (punt boven
-  // en onder) waar hij bovenuit steekt, dan "Hoi <naam>". Alleen hier
-  // beweegt de kat: Celebrate.welkomSpeler (in index.html) zet daarna zijn
-  // welkomclip op het <img>, er komt geen css-beweging bovenop. Tot dan, en
-  // bij reduced motion, staat het eerste beeld van die clip stil. Hij staat
-  // in het midden en wordt dus nooit gespiegeld. Daarna opent een zeshoekig
+  // en onder) waar hij bovenuit steekt, dan "Hoi <naam>". De kat staat
+  // stil, zonder css-beweging. Hij staat in het midden en wordt dus nooit gespiegeld. Daarna opent een zeshoekig
   // gat (ds.css, .welkom.opent). Zonder naam alleen de kat. De kat en de
   // zeshoek zijn versiering (alt leeg, aria-hidden).
   //   beeld  Celebrate.welkomBeeld(id)

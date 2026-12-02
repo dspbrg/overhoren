@@ -1,21 +1,19 @@
-// Kattenbeelden: in de app staat de kat stil, alleen het welkom beweegt.
+// Kattenbeelden: de kat staat overal stil, ook in het welkom.
 //
 // Zonder browser: katten.json tegen de bestanden (18 stilstaande beelden
-// van 400 x 480, per kat een welkomclip van 480 x 480 met alpha, 36
-// beelden, 12 per seconde, 3 s, en zijn eerste beeld stil), de oude
-// goed- en bijna-clips in het archief, service worker en allowlist;
-// Celebrate.toon zet meteen het beeld van een stand zonder clip of timer,
-// spiegelen volgens de regel voor alle zes katten; laadKat laadt alleen de
-// stilstaande beelden van de kat van de ronde en nooit een clip; laadWelkom
-// en welkomSpeler spelen de welkomclip uit een nieuwe object-URL en ruimen
-// hem op, en bij reduced motion alleen het stilstaande eerste beeld.
+// van 400 x 480, per kat een stilstaand welkombeeld van 480 x 480 met
+// alpha), de oude clips in het archief (goed en bijna in
+// archief/katten-clips-v3/, het welkom in archief/katten-welkom-v1/),
+// service worker en allowlist; Celebrate.toon zet meteen het beeld van een
+// stand zonder clip of timer, spiegelen volgens de regel voor alle zes
+// katten; laadKat laadt alleen de stilstaande beelden van de kat van de
+// ronde; laadWelkom alleen het welkombeeld, nooit een clip of object-URL.
 //
 // In de browser (360 px): voor alle zes katten elk moment in een echte
 // ronde meteen het stilstaande beeld, zonder verspringen, zonder clip en
-// alleen de beelden van die kat; het gedag; en het welkom: de welkomclip
-// van de kat in de zeshoek, hij beweegt echt, en na sluiten is alles
-// opgeruimd. Bij reduced motion staat het eerste beeld stil in dezelfde
-// zeshoek en wordt de clip niet eens gehaald.
+// alleen de beelden van die kat; het gedag; en het welkom: het
+// welkombeeld van de kat in de zeshoek, het beweegt niet, er wordt geen
+// clip gehaald, ook bij reduced motion.
 //
 // Ook in WebKit: PW_BROWSER=webkit node --test tests/kattenclips.test.mjs
 import { test, before, after } from "node:test";
@@ -33,8 +31,9 @@ const ALLE = ["strepen", "tuxedo", "lapjes", "sokjes", "stippen", "rodestreep"];
 const EIND = ["goed", "bijna"];
 const KAT = JSON.parse(lees(MAP + "katten.json"));
 const kijkt = (kat, stand) => (stand === "rust" ? KAT.katten[kat].goed.kijkt : KAT.katten[kat][stand].kijkt);
-// een clip uit de ronde (de oude goed- en bijna-clips) of het welkom
+// een oude clip: uit de ronde (goed en bijna) of uit het welkom
 const RONDECLIP = /katten\/clips\/[a-z]+-(goed|bijna)\.webp$/;
+const WELKOMCLIP = /welkom-[a-z]+\.webp$/;
 
 // ---------- WebP lezen ----------
 // De chunks van een WebP-bestand: maat, alpha, aantal beelden, duur per
@@ -55,9 +54,9 @@ function webp(buf) {
   return { maat, beelden: beelden || 1, lus, alpha, duur };
 }
 
-test("katten.json klopt met de bestanden: 18 stilstaande beelden, per kat een welkomclip (36 beelden, 12 per seconde, 3 s, alpha) en zijn eerste beeld stil", () => {
+test("katten.json klopt met de bestanden: 18 stilstaande beelden en per kat een stilstaand welkombeeld (480 x 480, alpha)", () => {
   assert.deepEqual([KAT.breedte, KAT.hoogte], [400, 480]);
-  assert.deepEqual(KAT.welkom, { fps: 12, breedte: 480, hoogte: 480 });
+  assert.deepEqual(KAT.welkom, { breedte: 480, hoogte: 480 });
   assert.deepEqual(Object.keys(KAT.katten).sort(), [...ALLE].sort());
   const stil = [], welkom = [];
   for (const id of ALLE) {
@@ -70,45 +69,46 @@ test("katten.json klopt met de bestanden: 18 stilstaande beelden, per kat een we
       assert.ok(["rechts", "voor"].includes(k[m].kijkt), `${id} ${m}: kijkt ${k[m].kijkt}`);
       stil.push(k[m].eind);
     }
-    const w = k.welkom;
-    assert.deepEqual(w, { anim: `welkom-${id}.webp`, stil: `welkom-${id}-stil.webp`, beelden: 36, duurMs: 3000 }, id + ": welkom in katten.json");
-    const clip = webp(readFileSync(join(REPO, MAP, w.anim)));
-    assert.deepEqual(clip.maat, [480, 480], w.anim + ": niet 480 x 480");
-    assert.equal(clip.alpha, true, w.anim + ": zonder alpha");
-    assert.equal(clip.beelden, 36, w.anim + ": " + clip.beelden + " beelden");
-    assert.ok(clip.duur.every(d => Math.abs(d - 1000 / KAT.welkom.fps) <= 1), w.anim + ": niet 12 beelden per seconde");
-    assert.ok(Math.abs(clip.duur.reduce((a, b) => a + b, 0) - w.duurMs) <= 20, w.anim + ": niet 3 s");
-    const eerste = webp(readFileSync(join(REPO, MAP, w.stil)));
-    assert.deepEqual(eerste.maat, [480, 480], w.stil + ": niet 480 x 480");
-    assert.equal(eerste.beelden, 1, w.stil + " beweegt");
-    assert.equal(eerste.alpha, true, w.stil + ": zonder alpha");
-    welkom.push(w.anim, w.stil);
+    assert.deepEqual(k.welkom, { stil: `welkom-${id}-stil.webp` }, id + ": het welkom in katten.json heeft nog een clip");
+    const w = webp(readFileSync(join(REPO, MAP, k.welkom.stil)));
+    assert.deepEqual(w.maat, [480, 480], k.welkom.stil + ": niet 480 x 480");
+    assert.equal(w.beelden, 1, k.welkom.stil + " beweegt");
+    assert.equal(w.alpha, true, k.welkom.stil + ": zonder alpha");
+    welkom.push(k.welkom.stil);
   }
   assert.equal(stil.length, 18);
-  for (const f of stil) assert.deepEqual(webp(readFileSync(join(REPO, MAP, f))).maat, [KAT.breedte, KAT.hoogte], f + ": niet 400 x 480");
-  // niets anders in de map: geen goed- of bijna-clips meer
+  for (const f of stil) {
+    const b = webp(readFileSync(join(REPO, MAP, f)));
+    assert.deepEqual(b.maat, [KAT.breedte, KAT.hoogte], f + ": niet 400 x 480");
+    assert.equal(b.beelden, 1, f + " beweegt");
+  }
+  // niets anders in de map: geen clips meer
   assert.deepEqual(readdirSync(join(REPO, MAP)).sort(), [...stil, ...welkom, "katten.json"].sort());
 });
 
-test("de oude goed- en bijna-clips staan in het archief; service worker en allowlist hebben de stilstaande beelden en het welkom", () => {
-  for (const id of ALLE) for (const m of EIND) {
-    assert.ok(!existsSync(join(REPO, MAP, `${id}-${m}.webp`)), `${MAP}${id}-${m}.webp staat er nog`);
-    assert.ok(existsSync(join(REPO, "archief/katten-clips-v3", `${id}-${m}.webp`)), `archief/katten-clips-v3/${id}-${m}.webp ontbreekt`);
+test("de oude clips staan in het archief; service worker en allowlist hebben alleen de stilstaande beelden", () => {
+  for (const id of ALLE) {
+    for (const m of EIND) {
+      assert.ok(!existsSync(join(REPO, MAP, `${id}-${m}.webp`)), `${MAP}${id}-${m}.webp staat er nog`);
+      assert.ok(existsSync(join(REPO, "archief/katten-clips-v3", `${id}-${m}.webp`)), `archief/katten-clips-v3/${id}-${m}.webp ontbreekt`);
+    }
+    assert.ok(!existsSync(join(REPO, MAP, `welkom-${id}.webp`)), `${MAP}welkom-${id}.webp staat er nog`);
+    assert.ok(existsSync(join(REPO, "archief/katten-welkom-v1", `welkom-${id}.webp`)), `archief/katten-welkom-v1/welkom-${id}.webp ontbreekt`);
   }
   const schil = [...lees("sw.js").matchAll(/"\.\/([^"]+)"/g)].map(m => m[1]);
   const bestanden = readdirSync(join(REPO, MAP)).map(f => MAP + f);
   for (const f of bestanden) assert.ok(schil.includes(f), f + " niet in SCHIL");
-  assert.deepEqual(schil.filter(f => RONDECLIP.test(f)), [], "een oude clip staat nog in SCHIL");
+  assert.deepEqual(schil.filter(f => RONDECLIP.test(f) || WELKOMCLIP.test(f)), [], "een oude clip staat nog in SCHIL");
   assert.deepEqual(schil.filter(f => /^katten\//.test(f) && !f.startsWith(MAP)), [], "oude kattenbeelden staan nog in SCHIL");
   // .assetsignore met de regels van git uitgevoerd: wat online gaat en wat niet
   const online = pad => spawnSync("git", ["-c", "core.excludesFile=" + join(REPO, ".assetsignore"), "check-ignore", "--no-index", "-q", pad], { cwd: REPO }).status === 1;
   for (const f of bestanden) assert.ok(online(f), f + " gaat niet online (.assetsignore)");
-  for (const f of ["katten/clips/LEESMIJ.md", "katten/clips/.DS_Store", "katten/ander/x.webp", "archief/katten-clips-v3/strepen-goed.webp", "cats/katten.zip"]) {
+  for (const f of ["katten/clips/LEESMIJ.md", "katten/clips/.DS_Store", "katten/ander/x.webp", "archief/katten-clips-v3/strepen-goed.webp", "archief/katten-welkom-v1/welkom-strepen.webp", "cats/katten.zip"]) {
     assert.ok(!online(f), f + " zou online gaan");
   }
-  // nergens in de app een verwijzing naar een goed- of bijna-clip
+  // nergens in de app een verwijzing naar een clip
   for (const f of ["index.html", "celebrate.js", "ui.js", "designsystem.html"]) {
-    assert.doesNotMatch(lees(f), /\b(goed|bijna)\.anim\b|\[m\]\.anim\b|\{ lus: true \}|uitlopen\(|Celebrate\.speler\b|\bspeler\(/, f + " speelt nog een clip in de ronde");
+    assert.doesNotMatch(lees(f), /\.anim\b|\{ lus: true \}|uitlopen\(|Celebrate\.speler\b|\bspeler\(|welkomSpeler|createObjectURL/, f + " speelt nog een clip");
   }
 });
 
@@ -137,7 +137,12 @@ function laad({ reduced = false, kapot = [], metImage = true } = {}) {
   });
   ctx.window = ctx;
   ctx.matchMedia = () => ({ matches: reduced });
-  if (metImage) ctx.Image = function () { const o = { decode: async () => {} }; Object.defineProperty(o, "src", { set: v => plaatjes.push(v) }); return o; };
+  if (metImage) ctx.Image = function () {
+    let src = "";
+    const o = { decode: async () => { if (kapot.some(k => src.includes(k))) throw new Error("offline"); } };
+    Object.defineProperty(o, "src", { set: v => { src = v; plaatjes.push(v); } });
+    return o;
+  };
   vm.runInContext(lees("celebrate.js"), ctx);
   return { C: ctx.Celebrate, urls, opgehaald, plaatjes, timers };
 }
@@ -211,71 +216,36 @@ test("laadKat: alleen de stilstaande beelden van de kat van de ronde, nooit een 
   assert.ok(!plaatjes.some(p => RONDECLIP.test(p) || p.includes("welkom")), "een clip of het welkom geladen in de ronde");
 });
 
-test("welkom: laadWelkom haalt de welkomclip als Blob en het eerste beeld; de speler speelt hem uit een nieuwe object-URL en ruimt hem op", async () => {
-  for (const id of ALLE) {
-    const { C, opgehaald, plaatjes, urls, timers } = laad();
+test("welkom: laadWelkom laadt alleen het stilstaande welkombeeld, nooit een clip of object-URL; er is geen speler meer", async () => {
+  for (const reduced of [false, true]) for (const id of ALLE) {
+    const { C, opgehaald, plaatjes, urls, timers } = laad({ reduced });
+    assert.equal(C.welkomSpeler, undefined, "Celebrate.welkomSpeler bestaat nog");
     await C.laadCatalogus();
     const b = C.welkomBeeld(id);
-    assert.deepEqual({ src: b.src, anim: b.anim, beeld: b.beeld, w: b.width, h: b.height, d: b.duurMs },
-      { src: MAP + `welkom-${id}-stil.webp`, anim: MAP + `welkom-${id}.webp`, beeld: "welkom-stil", w: 480, h: 480, d: 3000 });
+    assert.deepEqual({ ...b }, { id, src: MAP + `welkom-${id}-stil.webp`, beeld: "welkom-stil", width: 480, height: 480 }, id + ": welkomBeeld");
     const g = await C.laadWelkom(id);
     assert.equal(g.volledig, true);
-    assert.deepEqual(opgehaald.filter(p => p !== MAP + "katten.json"), [MAP + `welkom-${id}.webp`], id + ": niet (alleen) de welkomclip gehaald");
+    assert.equal("clip" in g, false, id + ": laadWelkom houdt nog een clip bij");
+    assert.deepEqual(opgehaald.filter(p => p !== MAP + "katten.json"), [], id + ": laadWelkom haalt een clip op");
     assert.deepEqual(plaatjes, [MAP + `welkom-${id}-stil.webp`]);
-    const img = nepImg(), sp = C.welkomSpeler(img);
-    assert.equal(sp.speel(id), true);
-    const een = img.src;
-    assert.match(een, new RegExp("^blob:test/\\d+/" + MAP + `welkom-${id}\\.webp$`), id + ": de clip speelt niet uit een object-URL");
-    assert.equal(img.getAttribute("data-beeld"), "welkom");
-    assert.equal(img.getAttribute("data-kat"), id);
-    assert.equal(img.classList.contains("gespiegeld"), false, "het welkom wordt gespiegeld");
-    // opnieuw: een nieuwe URL, de vorige opgeruimd
-    sp.speel(id);
-    assert.notEqual(img.src, een);
-    assert.deepEqual(urls.weg, [een]);
-    sp.stop();
-    assert.deepEqual([...urls.weg].sort(), [...urls.gemaakt].sort(), "stop() ruimt de URL niet op");
-    sp.stop();
-    assert.equal(urls.weg.length, 2, "twee keer stop() ruimt twee keer op");
+    assert.equal(urls.gemaakt.length, 0);
     assert.equal(timers.size, 0);
   }
 });
 
-test("welkom bij reduced motion: de clip wordt niet gehaald, het eerste beeld staat stil", async () => {
-  const { C, opgehaald, plaatjes, urls } = laad({ reduced: true });
-  const g = await C.laadWelkom("tuxedo");
-  assert.equal(g.volledig, true);
-  assert.deepEqual(opgehaald.filter(p => p !== MAP + "katten.json"), [], "de clip wordt toch gehaald");
-  assert.deepEqual(plaatjes, [MAP + "welkom-tuxedo-stil.webp"]);
-  const img = nepImg();
-  assert.equal(C.welkomSpeler(img).speel("tuxedo"), false);
-  assert.equal(img.src, MAP + "welkom-tuxedo-stil.webp");
-  assert.equal(img.getAttribute("data-beeld"), "welkom-stil");
-  assert.equal(urls.gemaakt.length, 0);
-});
-
-test("welkom offline: een clip die niet laadt breekt niets; het welkom is niet volledig en de speler toont het eerste beeld", async () => {
-  const { C, urls } = laad({ kapot: ["welkom-strepen.webp"] });
-  const g = await C.laadWelkom("strepen");
-  assert.equal(g.clip, null);
-  assert.equal(g.volledig, false);
-  const img = nepImg();
-  assert.equal(C.welkomSpeler(img).speel("strepen"), false);
-  assert.equal(img.src, MAP + "welkom-strepen-stil.webp");
-  assert.equal(urls.gemaakt.length, 0);
+test("welkom offline: een welkombeeld dat niet laadt breekt niets; het welkom is niet volledig", async () => {
+  const { C } = laad({ kapot: ["welkom-strepen-stil.webp"] });
+  assert.equal((await C.laadWelkom("strepen")).volledig, false);
   // geen katten.json: geen kat, geen welkom, geen fout
   const { C: zonder } = laad({ kapot: ["katten.json"] });
   assert.equal(await zonder.laadCatalogus(), null);
   assert.equal(zonder.welkomBeeld("strepen"), null);
   assert.equal((await zonder.laadWelkom("strepen")).volledig, false);
-  const img2 = nepImg();
-  assert.equal(zonder.welkomSpeler(img2).speel("strepen"), false);
-  assert.equal(img2.src, "");
 });
 
-test("katten.json: een kat zonder goede welkomclip houdt zijn beelden in de ronde maar krijgt geen welkom", () => {
+test("katten.json: een kat zonder goed welkombeeld houdt zijn beelden in de ronde maar krijgt geen welkom", () => {
   const kapot = JSON.parse(JSON.stringify(KAT));
-  kapot.katten.sokjes.welkom.anim = "../geheim.webp";
+  kapot.katten.sokjes.welkom.stil = "../geheim.webp";
   delete kapot.katten.stippen.welkom;
   const ctx = vm.createContext({ localStorage: { getItem: () => null, setItem: () => {} }, setTimeout, clearTimeout, URL: { createObjectURL: () => "blob:x", revokeObjectURL() {} },
     fetch: async () => ({ ok: true, json: async () => kapot, blob: async () => ({}) }) });
@@ -508,61 +478,38 @@ function keurZeshoek(m, naam) {
   assert.equal(m.transform, "none", naam + ": de kat in het welkom wordt gespiegeld");
 }
 
-test("welkom: de welkomclip van de kat (welkom-<kat>.webp) in de zeshoek, hij beweegt, en na sluiten is alles opgeruimd", async () => {
-  for (const thema of ["light", "dark"]) {
-    const { context, page, fouten, verzoeken } = await openWelkom({ thema });
-    await page.waitForFunction(() => document.querySelector(".welkom-kat")?.dataset.beeld === "welkom", null, { timeout: 1000 });
-    const m = await meetWelkom(page);
-    assert.ok(ALLE.includes(m.kat));
-    assert.match(m.src, /^blob:/, "de welkomclip speelt niet uit een object-URL");
-    assert.deepEqual([m.w, m.h], ["480", "480"]);
-    keurZeshoek(m, thema);
-    // de URL komt van welkom-<kat>.webp, en verder geen clip
-    assert.ok(verzoeken.includes(MAP + `welkom-${m.kat}.webp`), "welkom-" + m.kat + ".webp niet gehaald");
-    const u = await page.evaluate(() => window.__urls);
-    assert.deepEqual(u.maten, [readFileSync(join(REPO, MAP, `welkom-${m.kat}.webp`)).length], "de object-URL is niet de welkomclip");
-    assert.deepEqual(verzoeken.filter(p => RONDECLIP.test(p)), [], "een clip uit de ronde geladen");
-    // het beweegt echt: twee momenten verschillen
-    await page.waitForFunction(() => document.querySelector(".welkom-kat").complete);
-    const een = await momentopname(page);
-    await page.waitForTimeout(700);
-    const twee = await momentopname(page);
-    assert.ok(!een.equals(twee), `${thema}: de kat beweegt niet, na 700 ms hetzelfde beeld`);
-    await page.locator("body > .welkom").waitFor({ state: "detached", timeout: 6000 });
-    const na = await page.evaluate(() => window.__urls);
-    assert.equal(na.gemaakt.length, 1, "meer dan een object-URL in het welkom");
-    assert.deepEqual([...na.weg].sort(), [...na.gemaakt].sort(), "de object-URL van het welkom is niet opgeruimd");
-    assert.deepEqual(fouten, []);
-    await context.close();
-  }
-});
+for (const reduced of [false, true]) {
+  test(`welkom${reduced ? " bij reduced motion" : ""}: het welkombeeld van de kat staat stil in de zeshoek, er wordt geen clip gehaald`, async () => {
+    for (const thema of ["light", "dark"]) {
+      const { context, page, fouten, verzoeken } = await openWelkom({ reduced, thema });
+      const m = await meetWelkom(page);
+      const naam = thema + (reduced ? ", reduced motion" : "");
+      assert.ok(ALLE.includes(m.kat));
+      assert.deepEqual([m.beeld, m.src], ["welkom-stil", MAP + `welkom-${m.kat}-stil.webp`], naam + ": niet het welkombeeld");
+      assert.deepEqual([m.w, m.h], ["480", "480"]);
+      keurZeshoek(m, naam);
+      // het beweegt niet: twee momenten zijn gelijk
+      await page.waitForFunction(() => document.querySelector(".welkom-kat").complete);
+      const een = await momentopname(page);
+      await page.waitForTimeout(700);
+      const twee = await momentopname(page);
+      assert.ok(een.equals(twee), naam + ": de kat beweegt, na 700 ms een ander beeld");
+      await page.locator("body > .welkom").waitFor({ state: "detached", timeout: 6000 });
+      const w = await page.evaluate(() => window.__wissels.filter(x => /welkom/.test(x.waar)));
+      assert.deepEqual(w, [], naam + ": het beeld van de kat wisselde");
+      assert.equal((await page.evaluate(() => window.__urls)).gemaakt.length, 0, naam + ": een object-URL in het welkom");
+      assert.deepEqual(verzoeken.filter(p => WELKOMCLIP.test(p) || RONDECLIP.test(p)), [], naam + ": een clip gehaald");
+      assert.deepEqual(fouten, []);
+      await context.close();
+    }
+  });
+}
 
-test("welkom bij reduced motion: het eerste beeld staat stil in dezelfde zeshoek, de clip wordt niet gehaald", async () => {
-  for (const thema of ["light", "dark"]) {
-    const { context, page, fouten, verzoeken } = await openWelkom({ reduced: true, thema });
-    const m = await meetWelkom(page);
-    assert.equal(m.beeld, "welkom-stil", "reduced motion: niet het stilstaande beeld");
-    assert.equal(m.src, MAP + `welkom-${m.kat}-stil.webp`);
-    keurZeshoek(m, "reduced motion, " + thema);
-    await page.locator("body > .welkom").waitFor({ state: "detached", timeout: 6000 });
-    const w = await page.evaluate(() => window.__wissels.filter(x => x.waar === "welkom-kat" || x.waar === "welkom-podium"));
-    assert.deepEqual(w.filter(x => x.beeld !== "welkom-stil"), [], "reduced motion: toch de clip");
-    assert.equal((await page.evaluate(() => window.__urls)).gemaakt.length, 0, "reduced motion: een object-URL");
-    assert.deepEqual(verzoeken.filter(p => p.endsWith(`welkom-${m.kat}.webp`) || RONDECLIP.test(p)), [], "reduced motion: de clip wordt gehaald");
-    assert.deepEqual(fouten, []);
-    await context.close();
-  }
-});
-
-test("welkom: wegtikken midden in de clip haalt het weg en ruimt de URL op", async () => {
+test("welkom: wegtikken haalt het meteen weg", async () => {
   const { context, page, fouten } = await openWelkom();
   await page.waitForTimeout(200);
   await page.mouse.click(180, 390);
   await page.locator("body > .welkom").waitFor({ state: "detached", timeout: 1000 });
-  await page.waitForTimeout(500);
-  const u = await page.evaluate(() => window.__urls);
-  assert.equal(u.gemaakt.length, 1);
-  assert.deepEqual([...u.weg].sort(), [...u.gemaakt].sort(), "wegtikken laat een object-URL staan");
   assert.equal(await page.locator(".welkom").count(), 0);
   assert.deepEqual(fouten, []);
   await context.close();
