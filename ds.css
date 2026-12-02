@@ -300,7 +300,7 @@
     --welkom-hoogte:    336;  /* hetzelfde als getal: kat-y plus kat-maat */
     --welkom-zeshoek-b: 260;
     --welkom-zeshoek-h: 300;
-    --welkom-kat-maat:  310;  /* het vierkante doek van de welkomclip */
+    --welkom-kat-maat:  310;  /* het vierkante doek van het welkombeeld */
     --welkom-kat-x:     -25;  /* links van de zeshoek, zodat de kat in het midden staat */
     --welkom-kat-y:     26;   /* zo hoog boven de punt onderaan staan de voeten */
     --welkom-lucht:     34;   /* ruimte boven het doek, voor oren die omhoog gaan */
@@ -701,8 +701,8 @@
   /* --- katten ---
      Zes vrijstaande katten op een doek van 400 x 480 (katten.json). In de
      app staan ze stil: rust, goed-eind of bijna-eind (Celebrate.toon).
-     Alleen in het welkom beweegt de kat, met een eigen clip (.welkom-kat
-     hieronder). Geen css-beweging, nergens. Afmetingen
+     In het welkom staat een eigen stilstaand beeld (.welkom-kat
+     hieronder). Geen beweging op de kat, nergens. Afmetingen
      staan als width/height op het <img>, dus de maat staat al vast voor
      het beeld binnen is. De kat kijkt naar binnen: rechts van de inhoud
      en naar rechts kijkend krijgt hij .gespiegeld. */
@@ -743,20 +743,17 @@
 
   /* --- welkom: bij het openen, een keer per sessie ---
      Heel scherm over de app (die is zolang inert). Tijdlijn:
-       0     de naam verschijnt (200 ms), de welkomclip van de kat begint
+       0     de naam verschijnt (200 ms), de kat staat er al, stil
        400   "Hoi <naam>" verschijnt (200 ms)
-       0 tot 3000  de welkomclip speelt (36 beelden, 12 per seconde; alleen
-             hier beweegt de kat, in de app staat hij stil)
        3000  .opent: vanuit het midden opent een plat zeshoekig gat dat in
              --welkom-overgang groeit tot over het hele scherm; door het gat
              verschijnt de app. Tegelijk vervaagt het welkom. Daarna haalt
              index.html het weg en is de app niet meer inert.
      Samen --welkom-duur (3500 ms, keuze van Daan: "veeeel te kort", "nog
      een seconde langer"). Een tik of toets geeft .opent.snel: hetzelfde gat
-     in --welkom-overgang-snel. De kat beweegt alleen met zijn clip, er zit
-     geen sprong of wiebel op. Bij reduced motion geen clip, geen gat en
-     geen vervaging: het eerste beeld van de clip staat stil (regel
-     onderaan) en is na --welkom-duur, of na een tik, meteen weg. */
+     in --welkom-overgang-snel. De kat beweegt niet, er zit geen sprong of
+     wiebel op. Bij reduced motion geen gat en geen vervaging (regel
+     onderaan): na --welkom-duur, of na een tik, meteen weg. */
   .welkom {
     position: fixed; inset: 0; z-index: 100;
     display: grid; place-content: center; justify-items: center; gap: var(--gap-group);

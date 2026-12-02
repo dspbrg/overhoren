@@ -1,15 +1,15 @@
 // Het welkom bij het openen (variant A uit de opzet van Dieter): heel
 // scherm, de naam van de app, de kat van de eerstvolgende ronde in een
-// lichte staande zeshoek met zijn welkomclip (geen css-sprong of wiebel),
+// lichte staande zeshoek met zijn stilstaande welkombeeld (geen css-sprong of wiebel),
 // dan "Hoi <naam>". Na --welkom-duur min --welkom-overgang opent vanuit het
 // midden een plat zeshoekig gat dat in --welkom-overgang groeit tot over
-// het hele scherm, terwijl het welkom vervaagt (de clip en de zeshoek zelf:
+// het hele scherm, terwijl het welkom vervaagt (het beeld en de zeshoek zelf:
 // kattenclips.test.mjs). Tik of
 // toets start dezelfde overgang in --welkom-overgang-snel; de app eronder
 // is inert tot het welkom helemaal weg is. Bij elke keer openen (nieuw tabblad, nieuwe sessie), maar niet
 // opnieuw binnen dezelfde sessie en niet als er een ronde openstaat. Alleen als het beeld
-// binnen 300 ms klaar is. Reduced motion: het eerste beeld van de clip
-// staat stil, geen gat, na --welkom-duur meteen weg.
+// binnen 300 ms klaar is. Reduced motion: hetzelfde beeld, geen gat, na
+// --welkom-duur meteen weg.
 //
 // Alle andere tests zetten de sessievlag van het welkom al (zie
 // tests/lib/omgeving.mjs); hier opent elke context met { welkom: true }.
@@ -94,10 +94,9 @@ test("UI.Welkom: de naam gaat door esc(), zonder naam geen Hoi, de kat is versie
   assert.equal(typeof UI.Welkom, "function", "UI.Welkom ontbreekt");
   await C.laadCatalogus();
   const b = C.welkomBeeld("tuxedo");
-  // eerst het stilstaande eerste beeld van de welkomclip; de speler zet daarna de clip
+  // het stilstaande welkombeeld, zonder clip
   assert.equal(b.src, "katten/clips/welkom-tuxedo-stil.webp");
-  assert.equal(b.anim, "katten/clips/welkom-tuxedo.webp");
-  assert.equal(b.duurMs, KAT.katten.tuxedo.welkom.duurMs);
+  assert.equal(b.anim, undefined, "het welkom heeft nog een clip");
   assert.deepEqual([b.width, b.height], [KAT.welkom.breedte, KAT.welkom.hoogte]);
   // de kat staat in het podium, na een lege zeshoek die versiering is
   assert.match(UI.Welkom({ beeld: b }), /<div class="welkom-podium"><span class="welkom-zeshoek" aria-hidden="true"><\/span><img class="welkom-kat" src="katten\/clips\/welkom-tuxedo-stil\.webp" width="480" height="480" alt="" data-kat="tuxedo" data-beeld="welkom-stil"/);
@@ -424,7 +423,7 @@ test("welkom bij reduced motion wegtikken: meteen weg, geen zeshoek", async () =
 
 test("welkom: komt het beeld niet binnen 300 ms, dan stil overslaan", async () => {
   const { context } = await nieuweContext();
-  await context.route(/\/katten\/clips\/welkom-\w+\.webp/, async route => { await new Promise(r => setTimeout(r, 900)); await route.continue(); });
+  await context.route(/\/katten\/clips\/welkom-[\w-]+\.webp/, async route => { await new Promise(r => setTimeout(r, 900)); await route.continue(); });
   const { page, fouten } = await openPagina(context);
   const r = await geenWelkom(page);
   assert.equal(r.gezien, 0, "welkom ondanks een traag beeld");

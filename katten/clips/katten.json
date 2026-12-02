@@ -2,7 +2,6 @@
   "breedte": 400,
   "hoogte": 480,
   "welkom": {
-    "fps": 12,
     "breedte": 480,
     "hoogte": 480
   },
@@ -18,10 +17,7 @@
         "kijkt": "voor"
       },
       "welkom": {
-        "anim": "welkom-strepen.webp",
-        "stil": "welkom-strepen-stil.webp",
-        "beelden": 36,
-        "duurMs": 3000
+        "stil": "welkom-strepen-stil.webp"
       }
     },
     "tuxedo": {
@@ -35,10 +31,7 @@
         "kijkt": "voor"
       },
       "welkom": {
-        "anim": "welkom-tuxedo.webp",
-        "stil": "welkom-tuxedo-stil.webp",
-        "beelden": 36,
-        "duurMs": 3000
+        "stil": "welkom-tuxedo-stil.webp"
       }
     },
     "lapjes": {
@@ -52,10 +45,7 @@
         "kijkt": "rechts"
       },
       "welkom": {
-        "anim": "welkom-lapjes.webp",
-        "stil": "welkom-lapjes-stil.webp",
-        "beelden": 36,
-        "duurMs": 3000
+        "stil": "welkom-lapjes-stil.webp"
       }
     },
     "sokjes": {
@@ -69,10 +59,7 @@
         "kijkt": "rechts"
       },
       "welkom": {
-        "anim": "welkom-sokjes.webp",
-        "stil": "welkom-sokjes-stil.webp",
-        "beelden": 36,
-        "duurMs": 3000
+        "stil": "welkom-sokjes-stil.webp"
       }
     },
     "stippen": {
@@ -86,10 +73,7 @@
         "kijkt": "voor"
       },
       "welkom": {
-        "anim": "welkom-stippen.webp",
-        "stil": "welkom-stippen-stil.webp",
-        "beelden": 36,
-        "duurMs": 3000
+        "stil": "welkom-stippen-stil.webp"
       }
     },
     "rodestreep": {
@@ -103,10 +87,7 @@
         "kijkt": "voor"
       },
       "welkom": {
-        "anim": "welkom-rodestreep.webp",
-        "stil": "welkom-rodestreep-stil.webp",
-        "beelden": 36,
-        "duurMs": 3000
+        "stil": "welkom-rodestreep-stil.webp"
       }
     }
   }

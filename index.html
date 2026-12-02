@@ -2882,18 +2882,18 @@ function zetBeta(){
 }
 
 // ---------- welkom ----------
-// Bij het openen een kort welkom met de welkomclip van de kat van de
+// Bij het openen een kort welkom met het welkombeeld van de kat van de
 // eerstvolgende ronde, in een lichte zeshoek (UI.Welkom, ds.css .welkom). Bij elke keer openen,
 // een keer per sessie: niet opnieuw bij herladen of terugkeren naar
 // hetzelfde tabblad. Niet als er een ronde openstaat die je kunt hervatten:
 // die heeft al een eigen kat. De beelden van die kat moeten binnen 300 ms
 // klaar zijn (uit de cache, ook offline); anders slaat het welkom stil
-// over. De clip (3 s) speelt een keer vanaf het eerste beeld. Na --welkom-duur min
+// over. De kat staat stil. Na --welkom-duur min
 // --welkom-overgang opent een zeshoekig gat (ds.css .welkom.opent), en na
 // --welkom-overgang is het weg. Tik of toets start hetzelfde gat in
 // --welkom-overgang-snel. De app blijft inert tot het welkom weg is. Bij
-// reduced motion geen clip en geen gat: het eerste beeld staat stil, en
-// na --welkom-duur, of na een tik, is het meteen weg.
+// reduced motion geen gat: na --welkom-duur, of na een tik, is het
+// meteen weg.
 //
 // Hoe vaak: WELKOM_PER_DAG. Op false (nu, keuze van Daan) elke sessie.
 // Op true komt het hooguit een keer per kalenderdag per apparaat; dan
@@ -2942,13 +2942,11 @@ function toonWelkom(beeld, stil){
   const duur = ms("--welkom-duur") || 3500;
   const overgang = stil ? 0 : (ms("--welkom-overgang") || 500);
   const snel = stil ? 0 : (ms("--welkom-overgang-snel") || 250);
-  const speler = Celebrate.welkomSpeler(el.querySelector(".welkom-kat"));
   let klok = null, opent = false, weg = false;
   function sluit(){
     if(weg) return;
     weg = true;
     clearTimeout(klok);
-    speler.stop();
     el.removeEventListener("click", tik);
     document.removeEventListener("keydown", tik, true);
     el.remove();
@@ -2971,7 +2969,6 @@ function toonWelkom(beeld, stil){
     e.preventDefault(); e.stopPropagation();
     open(snel, true);
   }
-  speler.speel(beeld.id);
   klok = setTimeout(() => open(overgang, false), Math.max(0, duur - overgang));
   el.addEventListener("click", tik);
   document.addEventListener("keydown", tik, true);

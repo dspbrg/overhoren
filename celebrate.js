@@ -7,14 +7,13 @@
 //   goed-eind    bij een goed antwoord en bij gedag
 //   bijna-eind   bij een fout of bijna-goed antwoord, en bij gedag na
 //                een stevige ronde
-// Alleen het welkom beweegt: per kat een eigen clip (welkom-<kat>.webp,
-// geanimeerde WebP met alpha, 36 beelden, 12 per seconde, 3 s) in een
-// lichte zeshoek. Bij reduced motion staat daar het eerste beeld van die
-// clip stil (welkom-<kat>-stil.webp).
-// De oude goed- en bijna-clips (6 beelden per seconde) staan in
-// archief/katten-clips-v3/ en worden niet meer geladen.
+// In het welkom staat per kat een eigen beeld (welkom-<kat>-stil.webp,
+// 480 x 480 met alpha) in een lichte zeshoek. Ook dat staat stil: de kat
+// beweegt nergens meer.
+// De oude clips worden niet meer geladen: de goed- en bijna-clips staan
+// in archief/katten-clips-v3/, de welkomclips in archief/katten-welkom-v1/.
 // Alles staat in katten/clips/, en katten/clips/katten.json beschrijft
-// het: bestandsnamen, maat van het doek, kijkrichting en de welkomclip.
+// het: bestandsnamen, maat van het doek, kijkrichting en het welkombeeld.
 // Hier staat daarvan niets vast; laadCatalogus() leest het.
 //
 // Regel: de kat kijkt naar binnen. Staat hij rechts van de inhoud en
@@ -39,7 +38,7 @@
 //
 // Confetti alleen na een vlekkeloze ronde, met de hand getekend op een
 // canvas, geen library. Respecteert prefers-reduced-motion: dan geen
-// confetti en geen welkomclip.
+// confetti.
 // =============================================================
 (function (root) {
   "use strict";
@@ -83,9 +82,7 @@
       katten[k.id] = { rust: x.rust };
       for (const m of EIND) katten[k.id][m] = { eind: x[m].eind, kijkt: x[m].kijkt };
       const v = x.welkom;
-      if (doek && v && bestand(v.anim) && bestand(v.stil) && Number.isFinite(v.duurMs) && v.duurMs > 0 && v.duurMs <= 10000) {
-        katten[k.id].welkom = { anim: v.anim, stil: v.stil, duurMs: v.duurMs };
-      }
+      if (doek && v && bestand(v.stil)) katten[k.id].welkom = { stil: v.stil };
     }
     return { breedte: c.breedte, hoogte: c.hoogte, welkom: doek, katten };
   }
@@ -174,33 +171,26 @@
   }
 
   // --- het welkom -------------------------------------------------------
-  // welkomBeeld(id): wat UI.Welkom tekent. src is het stilstaande eerste
-  // beeld van de welkomclip; daarmee begint het welkom altijd, ook bij
-  // reduced motion. anim is de clip zelf. Eigen doek uit katten.json
-  // (welkom.breedte, welkom.hoogte), anders dan dat van de ronde.
+  // welkomBeeld(id): wat UI.Welkom tekent, het stilstaande welkombeeld.
+  // Eigen doek uit katten.json (welkom.breedte, welkom.hoogte), anders
+  // dan dat van de ronde.
   function welkomBeeld(id) {
     const k = zoek(id), g = gegevens(id);
     if (!k || !g || !g.welkom) return null;
-    return { id: k.id, src: MAP + g.welkom.stil, anim: MAP + g.welkom.anim, beeld: "welkom-stil",
-      width: catalogus.welkom.breedte, height: catalogus.welkom.hoogte, duurMs: g.welkom.duurMs };
+    return { id: k.id, src: MAP + g.welkom.stil, beeld: "welkom-stil",
+      width: catalogus.welkom.breedte, height: catalogus.welkom.hoogte };
   }
-  // laadWelkom(id): het stilstaande beeld alvast in de browser, en de clip
-  // als Blob, zodat hij uit een eigen object-URL bij het eerste beeld
-  // begint. Bij reduced motion alleen het stilstaande beeld, de clip niet.
+  // laadWelkom(id): het welkombeeld alvast in de browser, zodat het er
+  // meteen staat als het welkom opent.
   let welkomGeladen = null;
   function laadWelkom(id) {
     if (welkomGeladen && welkomGeladen.id === id) return welkomGeladen.belofte;
-    const g = { id, clip: null, klaar: false, volledig: false, beelden: [] };
+    const g = { id, klaar: false, volledig: false, beelden: [] };
     welkomGeladen = g;
     g.belofte = laadCatalogus().then(() => {
       const k = gegevens(id);
       if (!k || !k.welkom) return [false];
-      const stil = vooraf(g, MAP + k.welkom.stil);
-      if (reduced()) return Promise.all([stil]);
-      const clip = root.fetch(MAP + k.welkom.anim)
-        .then(r => (r.ok ? r.blob() : null)).catch(() => null)
-        .then(b => { g.clip = b || null; return !!b; });
-      return Promise.all([stil, clip]);
+      return Promise.all([vooraf(g, MAP + k.welkom.stil)]);
     }).then(ok => {
       g.klaar = true;
       g.volledig = ok.every(Boolean);
@@ -208,36 +198,6 @@
     });
     return g.belofte;
   }
-  // welkomSpeler(img): speel(id) zet de welkomclip uit een nieuwe
-  // object-URL op het <img>, dus altijd vanaf het eerste beeld. De WebP
-  // herhaalt zichzelf; het welkom staat --welkom-duur, dus de clip (3 s)
-  // speelt een keer en is dan weg. Bij reduced motion, of zonder geladen
-  // clip, blijft het stilstaande eerste beeld staan. stop() ruimt de URL
-  // op. data-beeld: "welkom" als de clip speelt, "welkom-stil" als hij stilstaat.
-  function welkomSpeler(img) {
-    let url = null;
-    function stop() {
-      if (url) { root.URL.revokeObjectURL(url); url = null; }
-    }
-    function speel(id) {
-      stop();
-      const k = gegevens(id);
-      if (!k || !k.welkom) return false;
-      const g = welkomGeladen && welkomGeladen.id === id && welkomGeladen.klaar ? welkomGeladen : null;
-      img.setAttribute("data-kat", id);
-      if (reduced() || !g || !g.clip) {
-        img.src = MAP + k.welkom.stil;
-        img.setAttribute("data-beeld", "welkom-stil");
-        return false;
-      }
-      url = root.URL.createObjectURL(g.clip);
-      img.src = url;
-      img.setAttribute("data-beeld", "welkom");
-      return true;
-    }
-    return { speel, stop };
-  }
-
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
   // --- de kat van een ronde -----------------------------------------
@@ -411,5 +371,5 @@
   }
 
   root.Celebrate = { celebrate, confetti, KATTEN, STANDEN, HOUDING, MAP, laadCatalogus, catalogus: () => catalogus, beeld, welkomBeeld, kijkt, spiegel,
-    laadKat, laadWelkom, toon, welkomSpeler, bestaat, nieuweRonde, volgende, onthoud, vorige, zegt, gedag, ZEGT, GEDAG, VORIGE };
+    laadKat, laadWelkom, toon, bestaat, nieuweRonde, volgende, onthoud, vorige, zegt, gedag, ZEGT, GEDAG, VORIGE };
 })(typeof window === "object" ? window : globalThis);

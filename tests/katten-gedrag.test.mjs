@@ -331,9 +331,9 @@ test("oude voortgang van woorden, lijsten en oefenaars blijft na de update staan
   await context.close();
 });
 
-test("offline: alle dertig kattenbeelden (per kat drie stilstaande, de welkomclip en zijn eerste beeld) en katten.json staan in de cache van de service worker en laden zonder netwerk", async () => {
+test("offline: alle vierentwintig kattenbeelden (per kat drie stilstaande en het welkombeeld) en katten.json staan in de cache van de service worker en laden zonder netwerk", async () => {
   const { context, page, fouten } = await open({ sw: true });
-  const urls = ALLE.flatMap(id => [...["rust", "goed-eind", "bijna-eind"].map(s => `${MAP}${id}-${s}.webp`), `${MAP}welkom-${id}.webp`, `${MAP}welkom-${id}-stil.webp`]);
+  const urls = ALLE.flatMap(id => [...["rust", "goed-eind", "bijna-eind"].map(s => `${MAP}${id}-${s}.webp`), `${MAP}welkom-${id}-stil.webp`]);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.waitForFunction(async urls => {
     for (const u of urls) if (!(await caches.match(u))) return false;
@@ -351,7 +351,7 @@ test("offline: alle dertig kattenbeelden (per kat drie stilstaande, de welkomcli
   for (const x of r) { assert.ok(x.w > 0, x.u + " laadt niet offline"); assert.equal(x.h, 480, x.u); }
   const types = await page.evaluate(async urls => Promise.all(urls.map(async u => { const res = await fetch(u); return res.status + " " + res.headers.get("content-type"); })), urls);
   for (const t of types) assert.equal(t, "200 image/webp");
-  assert.equal(await page.evaluate(async u => (await (await fetch(u)).json()).welkom.fps, MAP + "katten.json"), 12, "katten.json niet offline");
+  assert.equal(await page.evaluate(async u => (await (await fetch(u)).json()).welkom.breedte, MAP + "katten.json"), 480, "katten.json niet offline");
   // en in de app: een ronde offline, de kat op de rand van de vraag en van de samenvatting
   await speelRonde(page);
   await page.waitForFunction(() => { const i = document.querySelector("#sum-kat .kat"); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 5000 });

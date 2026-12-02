@@ -92,6 +92,7 @@
         <li><b>2026-11-13</b> De kat beweegt met korte clips van zes beelden per seconde, bewust een beetje schokkerig, en blijft daarna in zijn eindstand staan. Per kat rust, een goed-clip en een bijna-clip, allemaal op hetzelfde doek van 400 bij 480 (katten.json). Geen css-beweging bovenop de clips, ook niet in het welkom. Rechts van de inhoud wordt een kat die naar rechts kijkt gespiegeld; een kat die recht vooruit kijkt nooit. Bij minder beweging meteen het eindbeeld.</li>
         <li><b>2026-11-14</b> Een menuknop rechtsboven op het startscherm, in plaats van de footer onder de lijsten. In het menu: Rapport, Over Overhoren, het thema en de versie. Open wordt de knop een kruis en dimt de pagina erachter. Over Overhoren heeft de wetenschap, de schakelaar voor klaslijsten en het colofon.</li>
         <li><b>2026-11-14</b> Alleen het welkom beweegt. Daar staat de kat in een lichte staande zeshoek (punt boven en onder, de drie kaartbanen, ook in het donkere thema licht) en steekt er bovenuit; hij speelt een eigen welkomclip van 3 s, 12 beelden per seconde. In de app staat de kat stil: rust, of meteen het eindbeeld van goed of bijna. De oude goed- en bijna-clips staan in het archief. Bij minder beweging staat in het welkom het eerste beeld van de clip stil.</li>
+        <li><b>2026-12-02</b> De kat beweegt nergens meer, ook niet in het welkom. Daar staat per kat een stilstaand welkombeeld in de zeshoek (welkom-kat-stil.webp). De welkomclips staan in het archief. De zeshoek, de naam en het zeshoekige gat blijven.</li>
       </ul>
       <span class="eyebrow">Rules</span>
       <ul class="sg-decisions">
@@ -489,7 +490,7 @@
         '<div class="card"><span class="eyebrow">Woord</span><p class="prompt">awesome</p></div></div></div></div>']
     ], { col: true }),
 
-    block("Welkom", "Bij elke keer openen van de app, een keer per sessie (niet bij herladen of terugkeren naar hetzelfde tabblad), heel scherm over de app (die is zolang inert). De kat van de eerstvolgende ronde (Celebrate.volgende, Celebrate.welkomBeeld) staat in een lichte staande zeshoek (.welkom-podium, .welkom-zeshoek: --cut-zeshoek, de banen van --podium, ook in het donkere thema licht, met --card-shadow eronder) en steekt er bovenuit; dan Hoi met de naam, zonder naam alleen de kat. Maten in ontwerp-pixels: zeshoek 260 bij 300, kat 310 bij 310, 25 links van de zeshoek en 26 boven de punt onderaan. Samen 336 hoog, op een laag scherm hooguit 40dvh, en alles schaalt mee. Alleen hier beweegt de kat: zijn welkomclip (welkom-kat.webp, 36 beelden, 12 per seconde, 3 s, met alpha) uit een nieuwe object-URL, dus vanaf het eerste beeld (Celebrate.laadWelkom, Celebrate.welkomSpeler). Tot de clip staat, en bij minder beweging, staat het eerste beeld stil (welkom-kat-stil.webp). Nooit gespiegeld, geen css-beweging bovenop. Het staat --welkom-duur (3,5 s). Het laatste stuk, --welkom-overgang (500 ms), is de overgang (.welkom.opent): vanuit het midden opent een plat zeshoekig gat (clip-path met evenodd, het getal --gat van 0 naar 1) dat groeit tot over het hele scherm, en het welkom vervaagt. Tik of toets geeft hetzelfde gat in --welkom-overgang-snel (250 ms, .opent.snel) en gaat niet door naar de app. De app blijft inert tot het welkom weg is. Niet bij een ronde die openstaat, en alleen als de beelden binnen 300 ms klaar zijn. Reduced motion: geen clip en geen gat, na 3,5 s of na een tik meteen weg. Hier in een vak; tik erin voor de snelle overgang.", [
+    block("Welkom", "Bij elke keer openen van de app, een keer per sessie (niet bij herladen of terugkeren naar hetzelfde tabblad), heel scherm over de app (die is zolang inert). De kat van de eerstvolgende ronde (Celebrate.volgende, Celebrate.welkomBeeld) staat in een lichte staande zeshoek (.welkom-podium, .welkom-zeshoek: --cut-zeshoek, de banen van --podium, ook in het donkere thema licht, met --card-shadow eronder) en steekt er bovenuit; dan Hoi met de naam, zonder naam alleen de kat. Maten in ontwerp-pixels: zeshoek 260 bij 300, kat 310 bij 310, 25 links van de zeshoek en 26 boven de punt onderaan. Samen 336 hoog, op een laag scherm hooguit 40dvh, en alles schaalt mee. De kat staat stil: een eigen welkombeeld (welkom-kat-stil.webp, 480 bij 480, met alpha), vooraf geladen met Celebrate.laadWelkom. Nooit gespiegeld, geen css-beweging. Het staat --welkom-duur (3,5 s). Het laatste stuk, --welkom-overgang (500 ms), is de overgang (.welkom.opent): vanuit het midden opent een plat zeshoekig gat (clip-path met evenodd, het getal --gat van 0 naar 1) dat groeit tot over het hele scherm, en het welkom vervaagt. Tik of toets geeft hetzelfde gat in --welkom-overgang-snel (250 ms, .opent.snel) en gaat niet door naar de app. De app blijft inert tot het welkom weg is. Niet bij een ronde die openstaat, en alleen als de beelden binnen 300 ms klaar zijn. Reduced motion: geen gat, na 3,5 s of na een tik meteen weg. Hier in een vak; tik erin voor de snelle overgang.", [
       ['UI.Welkom({ beeld: Celebrate.welkomBeeld(id), naam })',
         '<div class="sg-welkom" id="sg-welkom"><p>Hier staat de app</p>' + UI.Welkom({ beeld: Celebrate.welkomBeeld("sokjes"), naam: "Pia" }) + '</div>' +
         UI.Button({ id: "sg-welkom-opnieuw", label: "Opnieuw afspelen", icon: "play" })]
@@ -505,18 +506,15 @@
   UI.bindMenu($("sg-menu-knop"));
   // de ongedaan-balk: tellen, pauzeren en Ongedaan maken zoals in de app
   $("sg-ongedaan-toon").addEventListener("click", () => UI.toonOngedaan($("sg-ongedaan"), { tekst: "Unité 2 is verwijderd." }));
-  // het welkom: de welkomclip en de overgang, net als in de app
+  // het welkom: de kat en de overgang, net als in de app
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tokenMs = naam => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(naam));
-  let welkomSpeler = null, welkomKlok = null;
+  let welkomKlok = null;
   function speelWelkom() {
-    if (welkomSpeler) welkomSpeler.stop();
     clearTimeout(welkomKlok);
     $("sg-welkom").innerHTML = '<p>Hier staat de app</p>' + UI.Welkom({ beeld: Celebrate.welkomBeeld("sokjes"), naam: "Pia" });
     const el = $("sg-welkom").querySelector(".welkom");
-    welkomSpeler = Celebrate.welkomSpeler(el.querySelector(".welkom-kat"));
-    welkomSpeler.speel("sokjes");
-    const weg = () => { welkomSpeler.stop(); el.remove(); };
+    const weg = () => el.remove();
     const open = kort => {
       if (el.classList.contains("opent") || !el.isConnected) return;
       clearTimeout(welkomKlok);
